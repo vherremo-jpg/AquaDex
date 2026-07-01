@@ -1,2 +1,0 @@
-# AquaDex
-Swim timer app
