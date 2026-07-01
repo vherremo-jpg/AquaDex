@@ -1,0 +1,27 @@
+{
+  "type": "module",
+  "scripts": {
+    "postinstall": "prisma generate",
+    "setup": "prisma generate && prisma migrate deploy",
+    "dev": "tsx watch src/server.ts",
+    "prisma:generate": "prisma generate",
+    "migrate:dev": "prisma migrate dev",
+    "migrate:deploy": "prisma migrate deploy",
+    "studio": "prisma studio",
+    "seed": "tsx src/seed.ts",
+    "backup": "node scripts/backup.js",
+    "db:reset": "node scripts/reset.js"
+  },
+  "devDependencies": {
+    "@types/node": "^26.0.1",
+    "prisma": "^4.16.0",
+    "tsx": "^4.22.4",
+    "typescript": "^6.0.3"
+  },
+  "dependencies": {
+    "@fastify/cors": "^11.2.0",
+    "@prisma/client": "^4.16.2",
+    "fastify": "^5.9.0",
+    "nanoid": "^5.0.7"
+  }
+}
