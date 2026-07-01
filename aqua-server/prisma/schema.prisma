@@ -18,25 +18,33 @@ model Club {
 }
 
 model Nadador {
-  id               String   @id @default(uuid())
+  id               String    @id @default(uuid())
   nombre           String
-  licencia         String   @unique
+  licencia         String    @unique
+  sexo             String
   categoria        String
   anoNacimiento    Int
   estiloPrincipal  String
   clubId           String
-  club             Club     @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  club             Club      @relation(fields: [clubId], references: [id], onDelete: Cascade)
   marcas           Marca[]
-  createdAt        DateTime @default(now())
+  createdAt        DateTime  @default(now())
 }
 
 model Marca {
-  id        String   @id @default(uuid())
-  prueba    String   
-  tiempo    String   
-  fecha     String   
-  lugar     String   
-  nadadorId String
-  nadador   Nadador  @relation(fields: [nadadorId], references: [id], onDelete: Cascade)
-  createdAt DateTime @default(now())
+  id               String   @id @default(uuid())
+  prueba           String
+  estilo           String?
+  distancia        Int?
+  piscina          String?
+  esRelevo         Boolean  @default(false)
+  tipoRelevo       String?
+  relevoCategoria  String?
+  sumEdad          Int?
+  tiempo           String
+  fecha            String
+  lugar            String
+  nadadorId        String
+  nadador          Nadador  @relation(fields: [nadadorId], references: [id], onDelete: Cascade)
+  createdAt        DateTime @default(now())
 }

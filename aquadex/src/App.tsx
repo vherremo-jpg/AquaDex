@@ -21,12 +21,14 @@ interface Nadador {
   licencia: string;
   categoria: string;
   estiloPrincipal: string;
+  sexo: 'M' | 'F';
 }
 
 interface PerfilCompleto {
   nombre: string;
   categoria: string;
   licencia: string;
+  sexo: 'M' | 'F';
   estiloPrincipal: string;
   anoNacimiento: number;
   club: {
@@ -37,13 +39,18 @@ interface PerfilCompleto {
   marcas: Array<{ id: string; prueba: string; tiempo: string; fecha: string; lugar: string }>;
 }
 
+interface EventEntry {
+  prueba: string;
+  tiempo?: string;
+}
+
 interface NewNadadorInput {
   nombre: string;
   licencia: string;
-  categoria: string;
+  sexo: 'M' | 'F';
   estiloPrincipal: string;
-  anoNacimiento?: number;
-  pruebas?: string[];
+  anoNacimiento: number;
+  pruebas?: EventEntry[];
 }
 
 interface NewMarcaInput {
@@ -60,6 +67,20 @@ interface NewMarcaResult {
   created: number;
   categoriaRelevo?: string;
   sumEdad?: number;
+}
+
+interface UpdateNadadorInput {
+  nombre: string;
+  sexo: 'M' | 'F';
+  estiloPrincipal: string;
+  anoNacimiento: number;
+}
+
+interface UpdateMarcaInput {
+  prueba: string;
+  tiempo: string;
+  fecha?: string;
+  lugar?: string;
 }
 
 function App() {
@@ -172,6 +193,64 @@ function App() {
     }
   };
 
+  const handleUpdateNadador = async (input: UpdateNadadorInput) => {
+    if (!selectedLicencia) {
+      throw new Error('No se ha seleccionado ningún nadador.');
+    }
+
+    setError(null);
+    setLoading(true);
+
+    try {
+      const res = await fetch(`http://localhost:4000/api/nadador/${selectedLicencia}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(input)
+      });
+
+      if (!res.ok) {
+        const text = await res.text();
+        throw new Error(`Error actualizando nadador: ${res.status} ${text}`);
+      }
+
+      await loadPerfil(selectedLicencia);
+      if (selectedClubId) await loadNadadores(selectedClubId);
+      await loadClubs();
+    } catch (err: any) {
+      throw err;
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleUpdateMarca = async (marcaId: string, input: UpdateMarcaInput): Promise<void> => {
+    if (!selectedLicencia) {
+      throw new Error('No se ha seleccionado ningún nadador.');
+    }
+
+    setError(null);
+    setLoading(true);
+
+    try {
+      const res = await fetch(`http://localhost:4000/api/marca/${marcaId}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(input)
+      });
+
+      const body = await res.json();
+      if (!res.ok) {
+        throw new Error(`Error actualizando marca: ${res.status} ${body?.error || JSON.stringify(body)}`);
+      }
+
+      await loadPerfil(selectedLicencia);
+    } catch (err: any) {
+      throw err;
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const handleAddMarca = async (input: NewMarcaInput): Promise<NewMarcaResult> => {
     if (!selectedLicencia) {
       throw new Error('No se ha seleccionado ningún nadador.');
@@ -274,6 +353,8 @@ function App() {
                 loading={loading} 
                 onBack={() => setView('nadadores')} 
                 onAddMarca={handleAddMarca}
+                onUpdateNadador={handleUpdateNadador}
+                onUpdateMarca={handleUpdateMarca}
               />
             )}
           </main>

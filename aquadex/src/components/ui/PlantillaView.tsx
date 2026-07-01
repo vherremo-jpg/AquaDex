@@ -6,6 +6,12 @@ interface Nadador {
   licencia: string;
   categoria: string;
   estiloPrincipal: string;
+  sexo: 'M' | 'F';
+}
+
+interface EventEntry {
+  prueba: string;
+  tiempo?: string;
 }
 
 interface PlantillaViewProps {
@@ -17,10 +23,10 @@ interface PlantillaViewProps {
   onAddNadador: (nadador: {
     nombre: string;
     licencia: string;
-    categoria: string;
+    sexo: 'M' | 'F';
     estiloPrincipal: string;
-    anoNacimiento?: number;
-    pruebas?: string[];
+    anoNacimiento: number;
+    pruebas?: EventEntry[];
   }) => Promise<void>;
 }
 
@@ -36,10 +42,11 @@ const estilosPrincipales = Object.keys(pruebasPorEstilo);
 export const PlantillaView = ({ clubNombre, nadadores = [], loading, onNadadorClick, onBack, onAddNadador }: PlantillaViewProps) => {
   const [nombre, setNombre] = useState('');
   const [licencia, setLicencia] = useState('');
-  const [categoria, setCategoria] = useState('Máster +30');
+  const [sexo, setSexo] = useState<'M' | 'F'>('M');
   const [estiloPrincipal, setEstiloPrincipal] = useState('Libres');
   const [anoNacimiento, setAnoNacimiento] = useState('1990');
   const [selectedPruebas, setSelectedPruebas] = useState<string[]>([]);
+  const [pruebaTiempos, setPruebaTiempos] = useState<Record<string, string>>({});
   const [statusMessage, setStatusMessage] = useState<{ type: 'idle' | 'success' | 'error'; text: string }>({ type: 'idle', text: '' });
 
   const listaNadadores = Array.isArray(nadadores) ? nadadores : [];
@@ -49,6 +56,21 @@ export const PlantillaView = ({ clubNombre, nadadores = [], loading, onNadadorCl
     setSelectedPruebas((current) =>
       current.includes(prueba) ? current.filter((item) => item !== prueba) : [...current, prueba]
     );
+  };
+
+  const handleTiempoChange = (prueba: string, value: string) => {
+    setPruebaTiempos((current) => ({
+      ...current,
+      [prueba]: value
+    }));
+
+    if (value.trim() && !selectedPruebas.includes(prueba)) {
+      setSelectedPruebas((current) => [...current, prueba]);
+    }
+
+    if (!value.trim()) {
+      setSelectedPruebas((current) => current.filter((item) => item !== prueba));
+    }
   };
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
@@ -61,21 +83,34 @@ export const PlantillaView = ({ clubNombre, nadadores = [], loading, onNadadorCl
     }
 
     try {
+      const pruebasAEnviar = selectedPruebas
+        .map((prueba) => ({
+          prueba,
+          tiempo: pruebaTiempos[prueba]?.trim() || ''
+        }))
+        .filter((item) => item.tiempo.length > 0);
+
+      if (pruebasAEnviar.length === 0) {
+        setStatusMessage({ type: 'error', text: 'Debes completar el tiempo de al menos una prueba.' });
+        return;
+      }
+
       await onAddNadador({
         nombre: nombre.trim(),
         licencia: licencia.trim(),
-        categoria: categoria.trim(),
+        sexo,
         estiloPrincipal: estiloPrincipal.trim(),
         anoNacimiento: Number(anoNacimiento) || 1990,
-        pruebas: selectedPruebas
+        pruebas: pruebasAEnviar
       });
 
       setNombre('');
       setLicencia('');
-      setCategoria('Máster +30');
+      setSexo('M');
       setEstiloPrincipal('Libres');
       setAnoNacimiento('1990');
       setSelectedPruebas([]);
+      setPruebaTiempos({});
       setStatusMessage({ type: 'success', text: 'Nadador agregado correctamente.' });
     } catch (error: any) {
       setStatusMessage({ type: 'error', text: error?.message || 'No se pudo agregar el nadador.' });
@@ -101,20 +136,30 @@ export const PlantillaView = ({ clubNombre, nadadores = [], loading, onNadadorCl
       ) : (
         <>
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
-            {listaNadadores.map((nadador, index) => (
-              <div 
-                key={nadador.id || nadador.licencia || `nadador-${index}`}
-                onClick={() => onNadadorClick(nadador.licencia || '')}
-                className="cursor-pointer p-4 rounded-xl bg-white dark:bg-slate-900/40 hover:shadow-sm transition-all"
-              >
-                <div className="font-bold text-base mb-1">{nadador.nombre || 'Nadador sin nombre'}</div>
-                <div className="text-xs text-slate-500 dark:text-slate-400 mb-2">{nadador.categoria || 'Sin Categoría'}</div>
-                <div className="flex justify-between text-xs text-slate-400 border-t pt-2 border-slate-100 dark:border-slate-800/50">
-                  <span>Esp: {nadador.estiloPrincipal || 'Varios'}</span>
-                  <span className="text-blue-500 font-medium">Ver marcas →</span>
+            {listaNadadores.map((nadador, index) => {
+              const cardClasses = nadador.sexo === 'F'
+                ? 'border-emerald-500 bg-emerald-50/70 dark:border-emerald-400 dark:bg-emerald-950/30 text-emerald-900 dark:text-emerald-200'
+                : 'border-violet-500 bg-violet-50/70 dark:border-violet-400 dark:bg-violet-950/30 text-violet-900 dark:text-violet-200';
+
+              return (
+                <div 
+                  key={nadador.id || nadador.licencia || `nadador-${index}`}
+                  onClick={() => onNadadorClick(nadador.licencia || '')}
+                  className={`cursor-pointer p-4 rounded-xl border hover:shadow-sm transition-all ${cardClasses}`}
+                >
+                  <div className="font-bold text-base mb-1">{nadador.nombre || 'Nadador sin nombre'}</div>
+                  <div className="text-xs mb-2">{nadador.categoria || 'Sin Categoría'}</div>
+                  <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold uppercase">
+                    <span className="rounded-full border border-current px-2 py-1">{nadador.sexo === 'F' ? 'Femenino' : 'Masculino'}</span>
+                    <span className="rounded-full bg-white/90 px-2 py-1 text-slate-700 dark:bg-slate-950/60 dark:text-slate-100">{nadador.estiloPrincipal || 'Varios'}</span>
+                  </div>
+                  <div className="mt-3 flex justify-between text-xs text-slate-600 dark:text-slate-300 border-t pt-2 border-slate-200 dark:border-slate-800/50">
+                    <span>{nadador.licencia}</span>
+                    <span className="font-medium">Ver marcas →</span>
+                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
 
           <div className="rounded-3xl border border-slate-200/80 dark:border-slate-800/80 bg-white/90 dark:bg-slate-900/80 p-6 shadow-sm">
@@ -143,14 +188,16 @@ export const PlantillaView = ({ clubNombre, nadadores = [], loading, onNadadorCl
               </label>
 
               <label className="space-y-2 text-sm">
-                <span className="font-medium">Categoría</span>
-                <input
-                  value={categoria}
-                  onChange={(event) => setCategoria(event.target.value)}
+                <span className="font-medium">Sexo</span>
+                <select
+                  value={sexo}
+                  onChange={(event) => setSexo(event.target.value as 'M' | 'F')}
                   className="w-full rounded-xl border border-slate-200 px-4 py-3 bg-slate-50 text-slate-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-200 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
-                  placeholder="Máster +30"
                   required
-                />
+                >
+                  <option value="M">Masculino</option>
+                  <option value="F">Femenino</option>
+                </select>
               </label>
 
               <label className="space-y-2 text-sm">
@@ -160,6 +207,7 @@ export const PlantillaView = ({ clubNombre, nadadores = [], loading, onNadadorCl
                   onChange={(event) => {
                     setEstiloPrincipal(event.target.value);
                     setSelectedPruebas([]);
+                    setPruebaTiempos({});
                   }}
                   className="w-full rounded-xl border border-slate-200 px-4 py-3 bg-slate-50 text-slate-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-200 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
                   required
@@ -171,20 +219,39 @@ export const PlantillaView = ({ clubNombre, nadadores = [], loading, onNadadorCl
               </label>
 
               <label className="space-y-2 text-sm md:col-span-2">
-                <span className="font-medium">Pruebas disponibles</span>
-                <div className="grid grid-cols-2 gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-950">
-                  {availablePruebas.map((prueba) => (
-                    <button
-                      type="button"
-                      key={prueba}
-                      onClick={() => handlePruebaToggle(prueba)}
-                      className={`rounded-2xl border px-3 py-2 text-left text-sm transition ${selectedPruebas.includes(prueba) ? 'border-blue-600 bg-blue-50 text-blue-800 dark:border-blue-500 dark:bg-blue-950/60 dark:text-blue-200' : 'border-slate-200 bg-white text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200'}`}
-                    >
-                      {prueba}
-                    </button>
-                  ))}
+                <span className="font-medium">Pruebas nadadas</span>
+                <div className="grid gap-3 rounded-3xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-700 dark:bg-slate-950">
+                  {availablePruebas.map((prueba) => {
+                    const selected = selectedPruebas.includes(prueba);
+                    return (
+                      <div
+                        key={prueba}
+                        className={`grid gap-2 rounded-2xl border px-3 py-3 transition-all ${selected ? 'border-teal-500 bg-teal-50/70 dark:border-teal-400 dark:bg-teal-950/40' : 'border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900'}`}
+                      >
+                        <div className="flex items-center justify-between gap-3">
+                          <button
+                            type="button"
+                            onClick={() => handlePruebaToggle(prueba)}
+                            className={`font-semibold text-left text-sm ${selected ? 'text-teal-700 dark:text-teal-200' : 'text-slate-700 dark:text-slate-200'}`}
+                          >
+                            {prueba}
+                          </button>
+                          <span className={`rounded-full px-2 py-1 text-[11px] font-semibold ${selected ? 'bg-teal-600 text-white' : 'bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200'}`}>
+                            {selected ? 'Seleccionado' : 'No seleccionado'}
+                          </span>
+                        </div>
+                        <input
+                          type="text"
+                          value={pruebaTiempos[prueba] || ''}
+                          onChange={(event) => handleTiempoChange(prueba, event.target.value)}
+                          placeholder="Tiempo (ej. 00:27.45)"
+                          className="w-full rounded-xl border border-slate-200 px-4 py-3 bg-white text-slate-900 outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-200 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+                        />
+                      </div>
+                    );
+                  })}
                 </div>
-                <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">Selecciona las pruebas en las que quieres anotar al nadador.</p>
+                <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">Selecciona las pruebas con tiempo registrado. Si no completas el tiempo, no se incluirá.</p>
               </label>
 
               <label className="space-y-2 text-sm">
@@ -197,6 +264,7 @@ export const PlantillaView = ({ clubNombre, nadadores = [], loading, onNadadorCl
                   placeholder="1990"
                   min={1900}
                   max={2026}
+                  required
                 />
               </label>
 
